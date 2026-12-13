@@ -4,7 +4,7 @@ import pandas as pd
 import google.generativeai as genai
 
 st.set_page_config(
-    page_title="Electromagnetics AI | التحليل الذكي للكهرومغناطيسية",
+    page_title="AI Academic Analyzer | Sample: Electromagnetics",
     page_icon="⚡",
     layout="wide",
 )
@@ -16,6 +16,7 @@ ADMIN_PASSCODE = st.secrets.get("ADMIN_PASSCODE", "admin123")
 genai.configure(api_key=GEMINI_API_KEY)
 model = genai.GenerativeModel("gemini-2.5-flash")
 
+COURSE_EXAMPLE = "Electromagnetics (مثال تطبيقي: الكهرومغناطيسية)"
 ASSESSMENTS = ["Quiz_1", "Quiz_2", "Midterm_1", "Midterm_2"]
 MAX_PER_TEST = 10
 TOTAL_MAX = MAX_PER_TEST * len(ASSESSMENTS)
@@ -39,9 +40,38 @@ st.markdown(
         padding-bottom: 2.5rem;
         max-width: 1220px;
     }
+    /* جعل النصوص والليبلز واضحة بتباين عالٍ */
+    label, .stTextInput label, .stMarkdown p, .stMarkdown span {
+        color: #0f172a !important;
+    }
+    .stTextInput input {
+        color: #0f172a !important;
+        background-color: #ffffff !important;
+        border: 1.5px solid #93c5fd !important;
+        border-radius: 10px !important;
+    }
+    .stTextInput input:focus {
+        border-color: #1d4ed8 !important;
+        box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15) !important;
+    }
+    /* تحسين وضوح التبويبات النشطة وغير النشطة */
+    button[data-baseweb="tab"] {
+        color: #1e3a8a !important;
+        background-color: #e0efff !important;
+        border: 1px solid #bfdbfe !important;
+        border-radius: 10px 10px 0 0 !important;
+        font-weight: 600 !important;
+        padding: 10px 18px !important;
+        margin-right: 6px !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #ffffff !important;
+        background: linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%) !important;
+        border-color: #1d4ed8 !important;
+    }
     .bilingual-hero {
         background: linear-gradient(120deg, #eff6ff 0%, #dbeafe 55%, #ffffff 100%);
-        border: 1px solid #bfdbfe;
+        border: 1px solid #93c5fd;
         border-top: 4px solid #1d4ed8;
         border-radius: 16px;
         padding: 20px 24px;
@@ -66,21 +96,31 @@ st.markdown(
         direction: rtl;
     }
     .hero-en h1, .hero-ar h2 {
-        color: #1e3a8a;
+        color: #1e3a8a !important;
         margin: 0 0 6px 0;
         font-weight: 700;
     }
     .hero-en h1 {
-        font-size: 1.55rem;
+        font-size: 1.5rem;
     }
     .hero-ar h2 {
-        font-size: 1.55rem;
+        font-size: 1.5rem;
     }
     .hero-en p, .hero-ar p {
-        color: #334155;
+        color: #1e293b !important;
         margin: 0;
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         line-height: 1.5;
+    }
+    .sample-badge {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background-color: #1d4ed8;
+        color: #ffffff !important;
+        font-size: 0.82rem;
+        font-weight: 600;
     }
     .side-by-side {
         display: flex;
@@ -93,28 +133,28 @@ st.markdown(
     .lbl-en {
         direction: ltr;
         text-align: left;
-        color: #1e40af;
+        color: #1e40af !important;
         font-weight: 600;
         flex: 1 1 240px;
     }
     .lbl-ar {
         direction: rtl;
         text-align: right;
-        color: #0f172a;
+        color: #0f172a !important;
         font-weight: 700;
         flex: 1 1 240px;
     }
     div[data-testid="stMetric"] {
         background-color: #ffffff;
-        border: 1px solid #bfdbfe;
+        border: 1px solid #93c5fd;
         border-bottom: 3px solid #2563eb;
         border-radius: 12px;
         padding: 12px 16px;
-        box-shadow: 0 2px 8px rgba(30, 64, 175, 0.05);
+        box-shadow: 0 2px 8px rgba(30, 64, 175, 0.06);
     }
     div[data-testid="stMetric"] label {
         color: #1e40af !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
     }
     div[data-testid="stMetric"] [data-testid="stMetricValue"] {
         color: #0f172a !important;
@@ -146,16 +186,16 @@ st.markdown(
 )
 
 EM_WAVE_SVG = """
-<svg viewBox="0 0 360 120" width="100%" height="115" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="360" height="120" rx="14" fill="#1d4ed8"/>
+<svg viewBox="0 0 360 128" width="100%" height="122" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="360" height="128" rx="14" fill="#1d4ed8"/>
   <circle cx="315" cy="28" r="42" fill="#38bdf8" opacity="0.22"/>
-  <circle cx="48" cy="96" r="34" fill="#93c5fd" opacity="0.20"/>
-  <line x1="22" y1="62" x2="235" y2="62" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="4 4"/>
-  <path d="M 22 62 Q 48 16, 75 62 T 128 62 T 181 62 T 234 62" fill="none" stroke="#ffffff" stroke-width="3"/>
-  <path d="M 22 62 Q 48 98, 75 62 T 128 62 T 181 62 T 234 62" fill="none" stroke="#7dd3fc" stroke-width="2.5"/>
-  <text x="246" y="54" fill="#ffffff" font-size="14" font-weight="bold">EM Wave</text>
-  <text x="246" y="74" fill="#dbeafe" font-size="11">AI Diagnostic</text>
-  <text x="246" y="92" fill="#bae6fd" font-size="11">Early Warning</text>
+  <circle cx="48" cy="100" r="34" fill="#93c5fd" opacity="0.20"/>
+  <line x1="22" y1="64" x2="232" y2="64" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M 22 64 Q 48 18, 75 64 T 128 64 T 181 64 T 232 64" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <path d="M 22 64 Q 48 100, 75 64 T 128 64 T 181 64 T 232 64" fill="none" stroke="#7dd3fc" stroke-width="2.5"/>
+  <text x="242" y="48" fill="#ffffff" font-size="13" font-weight="bold">General Analyzer</text>
+  <text x="242" y="69" fill="#dbeafe" font-size="11">Case: Electromagnetics</text>
+  <text x="242" y="89" fill="#bae6fd" font-size="11">AI Agents + Alerts</text>
 </svg>
 """
 
@@ -216,12 +256,14 @@ with hero_left:
         <div class="bilingual-hero">
             <div class="hero-pair">
                 <div class="hero-ar">
-                    <h2>⚡ نظام التحليل الذكي للكهرومغناطيسية</h2>
-                    <p>تشخيص أداء الطلاب وخطة مذاكرة مخصصة + نظام إنذار مبكر للأستاذ والإدارة</p>
+                    <h2>⚡ منصة التحليل الأكاديمي الذكي بالذكاء الاصطناعي</h2>
+                    <p>نظام عام لتحليل أداء الطلاب وتوليد خطط مذاكرة وإنذار مبكر لأي مقرر دراسي</p>
+                    <span class="sample-badge">مثال تطبيقي: Electromagnetics (الكهرومغناطيسية)</span>
                 </div>
                 <div class="hero-en">
-                    <h1>⚡ Electromagnetics AI Analyzer</h1>
-                    <p>Student diagnostics & personalized study plans + instructor early warning system</p>
+                    <h1>⚡ General AI Academic Analyzer</h1>
+                    <p>Domain-adaptable platform for student diagnostics, study plans & early warnings</p>
+                    <span class="sample-badge">Sample Course: Electromagnetics</span>
                 </div>
             </div>
         </div>
@@ -302,7 +344,7 @@ with tab_student:
                 with st.spinner("Analyzing scores & generating bilingual report | جاري تحليل الدرجات..."):
                     evidence_records = evidence_df.to_dict(orient="records")
                     prompt = f"""
-                    You are an intelligent academic advisor for an engineering Electromagnetics course.
+                    You are an intelligent academic advisor for a general AI academic analysis platform demonstrated on {COURSE_EXAMPLE}.
                     Base your analysis strictly on these numbers without inventing facts:
                     - Student Name: {s['Name']}
                     - Total Score: {s['Total']:.1f} / {TOTAL_MAX} (Class Average: {class_total_avg:.2f} / {TOTAL_MAX})
@@ -310,7 +352,7 @@ with tab_student:
                     - Change from Quiz_1 to Midterm_2: {trend_delta:+.1f}
                     - Assessment breakdown: {evidence_records}
 
-                    Write a clear, concise response that presents BOTH English and Arabic side-by-side or paired point-by-point (English first, then Arabic right below each point) covering:
+                    Write a clear, concise response that presents BOTH English and Arabic paired point-by-point (English first, then Arabic right below each point) covering:
                     1. Diagnostic summary of strengths and weaknesses based on actual scores.
                     2. A 3-step personalized study plan targeting the weakest topics before the final exam.
                     """
@@ -385,7 +427,7 @@ with tab_admin:
             with st.spinner("Generating bilingual executive report | جاري إعداد التقرير..."):
                 records = at_risk[display_cols].to_dict(orient="records")
                 admin_prompt = f"""
-                You are an educational data analytics agent reporting to an Electromagnetics instructor and academic administration.
+                You are an educational data analytics agent on a general AI academic analyzer demonstrated on {COURSE_EXAMPLE}, reporting to an instructor and academic administration.
                 Rely directly on the provided data:
                 - Topic mapping: {TOPIC_MAPPING} (each assessment out of {MAX_PER_TEST})
                 - At-risk students and trigger reasons: {records}
