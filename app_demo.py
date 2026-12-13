@@ -1,9 +1,10 @@
+from pathlib import Path
 import streamlit as st
 import pandas as pd
 import google.generativeai as genai
 
 st.set_page_config(
-    page_title="Electromagnetics AI Assessment & Early Warning",
+    page_title="Electromagnetics AI | التحليل الذكي للكهرومغناطيسية",
     page_icon="⚡",
     layout="wide",
 )
@@ -20,177 +21,155 @@ MAX_PER_TEST = 10
 TOTAL_MAX = MAX_PER_TEST * len(ASSESSMENTS)
 
 TOPIC_MAPPING = {
-    "Quiz_1": "Electrostatics & Gauss's Law",
-    "Quiz_2": "Magnetostatics & Ampere's Law",
-    "Midterm_1": "Fields, Dielectrics & Boundary Conditions",
-    "Midterm_2": "Induction, Maxwell's Equations & Waves",
+    "Quiz_1": "Electrostatics & Gauss's Law | الكهروستاتيكا وقانون جاوس",
+    "Quiz_2": "Magnetostatics & Ampere's Law | المغناطيسية الساكنة وقانون أمبير",
+    "Midterm_1": "Fields, Dielectrics & Boundary Conditions | المجالات والعوازل والشروط الحدية",
+    "Midterm_2": "Induction, Maxwell's Equations & Waves | الحث ومعادلات ماكسويل والموجات",
 }
-
-UI_TEXT = {
-    "ar": {
-        "dir": "rtl",
-        "align": "right",
-        "hero_title": "⚡ نظام التحليل الذكي لنتائج Electromagnetics",
-        "hero_sub": "منصة تحليل تشخيصي وخطط مذاكرة ذكية للطلاب ونظام إنذار مبكر للأستاذ والإدارة",
-        "lang_label": "اللغة / Language",
-        "tab_student": "👨‍🎓 بوابة الطالب (التشخيص وخطة المذاكرة)",
-        "tab_admin": "🔐 لوحة المعلم والإدارة (الإنذار المبكر)",
-        "enter_id": "أدخل كود الطالب (مثال: 101):",
-        "student_banner": "الطالب: **{name}**  |  المجموع الكلي: **{total:.1f} / {max_total}**  |  متوسط الدفعة: **{avg:.1f} / {max_total}**",
-        "not_found": "لم يتم العثور على كود الطالب هذا. تأكد من إدخال كود صحيح.",
-        "chart_title": "📈 مقارنة أداء الطالب بمتوسط الدفعة",
-        "evidence_title": "📌 مؤشرات الاستناد للتقرير (Evidence)",
-        "col_test": "التقييم",
-        "col_topic": "المحور العلمي",
-        "col_score": "درجة الطالب",
-        "col_avg": "متوسط الدفعة",
-        "col_diff": "الفرق عن المتوسط",
-        "series_student": "درجة الطالب",
-        "series_avg": "متوسط الدفعة",
-        "weakest_caption": "أكثر محور يحتاج مراجعة مقارنة بالدفعة: **{weakest}** | التغير من Quiz_1 إلى Midterm_2: **{delta:+.1f}**",
-        "gen_student_btn": "🤖 توليد التقرير التشخيصي وخطة المذاكرة المخصصة",
-        "spinner_student": "وكيل الإرشاد الأكاديمي يحلل الدرجات والمقارنات الإحصائية...",
-        "report_student_title": "📋 التقرير التشخيصي وخطة المذاكرة",
-        "admin_heading": "🔐 لوحة المعلم والإدارة — نظام الإنذار المبكر",
-        "pass_prompt": "أدخل رمز الدخول الخاص بالمعلم أو الإدارة:",
-        "login_btn": "دخول إلى اللوحة",
-        "wrong_pass": "رمز الدخول غير صحيح.",
-        "lock_btn": "قفل اللوحة",
-        "r_low_total": "المجموع أقل من 60% ({total:.1f}/{max_total})",
-        "r_drop_q1": "تراجع Midterm_2 ({m2:.1f}) عن Quiz_1 ({q1:.1f})",
-        "r_drop_m1": "تراجع Midterm_2 ({m2:.1f}) عن Midterm_1 ({m1:.1f})",
-        "col_reason": "سبب الإنذار المبكر",
-        "m_total_students": "إجمالي الطلاب",
-        "m_at_risk": "حالات الإنذار المبكر 🚨",
-        "m_class_avg": "متوسط الدرجة الكلية",
-        "at_risk_table": "جدول الطلاب المعرضين للتراجع وأسباب التنبيه",
-        "gen_admin_btn": "🧠 توليد ملخص تحليلي وتوصيات للإدارة",
-        "spinner_admin": "وكيل التحليل الأكاديمي يجهز التقرير بناءً على حالات الإنذار...",
-        "report_admin_title": "📊 ملخص وتوصيات الإدارة",
-        "prompt_lang": "العربية",
-    },
-    "en": {
-        "dir": "ltr",
-        "align": "left",
-        "hero_title": "⚡ Electromagnetics AI Performance & Early Warning System",
-        "hero_sub": "Diagnostic insights and personalized study plans for students, plus an early warning dashboard for instructors",
-        "lang_label": "Language / اللغة",
-        "tab_student": "👨‍🎓 Student Portal (Diagnosis & Study Plan)",
-        "tab_admin": "🔐 Instructor & Admin Console (Early Warning)",
-        "enter_id": "Enter Student ID (e.g., 101):",
-        "student_banner": "Student: **{name}**  |  Total Score: **{total:.1f} / {max_total}**  |  Class Average: **{avg:.1f} / {max_total}**",
-        "not_found": "Student ID not found. Please check the ID and try again.",
-        "chart_title": "📈 Student Score vs. Class Average",
-        "evidence_title": "📌 Analytical Evidence Metrics",
-        "col_test": "Assessment",
-        "col_topic": "Course Topic",
-        "col_score": "Student Score",
-        "col_avg": "Class Avg",
-        "col_diff": "Diff vs Avg",
-        "series_student": "Student Score",
-        "series_avg": "Class Average",
-        "weakest_caption": "Lowest relative topic vs. class: **{weakest}** | Change from Quiz_1 to Midterm_2: **{delta:+.1f}**",
-        "gen_student_btn": "🤖 Generate Diagnostic Report & Personalized Study Plan",
-        "spinner_student": "Academic Advisor Agent is analyzing scores and statistical comparisons...",
-        "report_student_title": "📋 Diagnostic Report & Study Plan",
-        "admin_heading": "🔐 Instructor & Admin Console — Early Warning System",
-        "pass_prompt": "Enter the instructor or admin passcode:",
-        "login_btn": "Unlock Console",
-        "wrong_pass": "Incorrect passcode.",
-        "lock_btn": "Lock Console",
-        "r_low_total": "Total below 60% ({total:.1f}/{max_total})",
-        "r_drop_q1": "Midterm_2 ({m2:.1f}) below Quiz_1 ({q1:.1f})",
-        "r_drop_m1": "Midterm_2 ({m2:.1f}) below Midterm_1 ({m1:.1f})",
-        "col_reason": "Early Warning Trigger",
-        "m_total_students": "Total Students",
-        "m_at_risk": "At-Risk Alerts 🚨",
-        "m_class_avg": "Class Average Score",
-        "at_risk_table": "At-Risk Students & Trigger Reasons",
-        "gen_admin_btn": "🧠 Generate Executive Summary & Actionable Recommendations",
-        "spinner_admin": "Analytics Agent is synthesizing the administrative report...",
-        "report_admin_title": "📊 Executive Summary & Recommendations",
-        "prompt_lang": "English",
-    },
-}
-
-if "lang" not in st.session_state:
-    st.session_state.lang = "ar"
-
-top_l, top_r = st.columns([6, 1.4])
-with top_r:
-    choice = st.selectbox(
-        UI_TEXT[st.session_state.lang]["lang_label"],
-        options=["العربية", "English"],
-        index=0 if st.session_state.lang == "ar" else 1,
-        label_visibility="collapsed",
-    )
-    new_lang = "ar" if choice == "العربية" else "en"
-    if new_lang != st.session_state.lang:
-        st.session_state.lang = new_lang
-        st.rerun()
-
-t = UI_TEXT[st.session_state.lang]
-border_side = "border-right" if t["dir"] == "rtl" else "border-left"
 
 st.markdown(
-    f"""
+    """
     <style>
-    .main .block-container {{
-        direction: {t["dir"]};
-        text-align: {t["align"]};
-        padding-top: 1.5rem;
-        max-width: 1180px;
-    }}
-    .blue-hero {{
-        background: linear-gradient(135deg, #0b1d3a 0%, #12356b 55%, #195393 100%);
-        border: 1px solid rgba(125, 211, 252, 0.25);
-        {border_side}: 5px solid #38bdf8;
+    .stApp {
+        background-color: #f4f8fd;
+        color: #0f172a;
+    }
+    .main .block-container {
+        padding-top: 1.4rem;
+        padding-bottom: 2.5rem;
+        max-width: 1220px;
+    }
+    .bilingual-hero {
+        background: linear-gradient(120deg, #eff6ff 0%, #dbeafe 55%, #ffffff 100%);
+        border: 1px solid #bfdbfe;
+        border-top: 4px solid #1d4ed8;
         border-radius: 16px;
-        padding: 22px 26px;
+        padding: 20px 24px;
         margin-bottom: 18px;
-        box-shadow: 0 10px 28px rgba(7, 24, 54, 0.35);
-    }}
-    .blue-title {{
-        font-size: 1.75rem;
-        font-weight: 700;
-        color: #f0f9ff;
+        box-shadow: 0 6px 20px rgba(29, 78, 216, 0.08);
+    }
+    .hero-pair {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    .hero-en {
+        flex: 1 1 320px;
+        text-align: left;
+        direction: ltr;
+    }
+    .hero-ar {
+        flex: 1 1 320px;
+        text-align: right;
+        direction: rtl;
+    }
+    .hero-en h1, .hero-ar h2 {
+        color: #1e3a8a;
         margin: 0 0 6px 0;
-    }}
-    .blue-sub {{
-        color: #bae6fd;
-        font-size: 0.98rem;
+        font-weight: 700;
+    }
+    .hero-en h1 {
+        font-size: 1.55rem;
+    }
+    .hero-ar h2 {
+        font-size: 1.55rem;
+    }
+    .hero-en p, .hero-ar p {
+        color: #334155;
         margin: 0;
-    }}
-    div[data-testid="stMetric"] {{
-        background: linear-gradient(180deg, rgba(14, 116, 144, 0.14) 0%, rgba(15, 23, 42, 0.65) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.24);
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+    .side-by-side {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+    .lbl-en {
+        direction: ltr;
+        text-align: left;
+        color: #1e40af;
+        font-weight: 600;
+        flex: 1 1 240px;
+    }
+    .lbl-ar {
+        direction: rtl;
+        text-align: right;
+        color: #0f172a;
+        font-weight: 700;
+        flex: 1 1 240px;
+    }
+    div[data-testid="stMetric"] {
+        background-color: #ffffff;
+        border: 1px solid #bfdbfe;
+        border-bottom: 3px solid #2563eb;
         border-radius: 12px;
         padding: 12px 16px;
-    }}
-    .blue-card {{
-        background: linear-gradient(180deg, rgba(12, 74, 110, 0.22) 0%, rgba(15, 23, 42, 0.72) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.28);
-        {border_side}: 4px solid #38bdf8;
+        box-shadow: 0 2px 8px rgba(30, 64, 175, 0.05);
+    }
+    div[data-testid="stMetric"] label {
+        color: #1e40af !important;
+        font-weight: 600 !important;
+    }
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: #0f172a !important;
+    }
+    .result-box {
+        background-color: #ffffff;
+        border: 1px solid #93c5fd;
+        border-right: 5px solid #1d4ed8;
+        border-left: 5px solid #0284c7;
         border-radius: 14px;
         padding: 18px 22px;
         margin-top: 12px;
-    }}
-    .stButton > button {{
-        background: linear-gradient(90deg, #0284c7 0%, #2563eb 100%);
-        color: #ffffff;
+        box-shadow: 0 4px 14px rgba(29, 78, 216, 0.07);
+    }
+    .stButton > button {
+        background: linear-gradient(90deg, #1d4ed8 0%, #0284c7 100%);
+        color: #ffffff !important;
         border: none;
         border-radius: 10px;
         font-weight: 600;
-        padding: 0.55rem 1.2rem;
-    }}
-    .stButton > button:hover {{
-        background: linear-gradient(90deg, #0369a1 0%, #1d4ed8 100%);
-        color: #ffffff;
-    }}
+        padding: 0.55rem 1.25rem;
+    }
+    .stButton > button:hover {
+        background: linear-gradient(90deg, #1e40af 0%, #0369a1 100%);
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+EM_WAVE_SVG = """
+<svg viewBox="0 0 360 120" width="100%" height="115" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="360" height="120" rx="14" fill="#1d4ed8"/>
+  <circle cx="315" cy="28" r="42" fill="#38bdf8" opacity="0.22"/>
+  <circle cx="48" cy="96" r="34" fill="#93c5fd" opacity="0.20"/>
+  <line x1="22" y1="62" x2="235" y2="62" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M 22 62 Q 48 16, 75 62 T 128 62 T 181 62 T 234 62" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <path d="M 22 62 Q 48 98, 75 62 T 128 62 T 181 62 T 234 62" fill="none" stroke="#7dd3fc" stroke-width="2.5"/>
+  <text x="246" y="54" fill="#ffffff" font-size="14" font-weight="bold">EM Wave</text>
+  <text x="246" y="74" fill="#dbeafe" font-size="11">AI Diagnostic</text>
+  <text x="246" y="92" fill="#bae6fd" font-size="11">Early Warning</text>
+</svg>
+"""
+
+
+def render_pair(ar_text, en_text, tag="p"):
+    st.markdown(
+        f"""
+        <div class="side-by-side">
+            <div class="lbl-ar"><{tag} style="margin:0;">{ar_text}</{tag}></div>
+            <div class="lbl-en"><{tag} style="margin:0;">{en_text}</{tag}></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 @st.cache_data(ttl=30)
@@ -214,11 +193,11 @@ def build_student_evidence(s, class_df):
         class_avg = float(class_df[test].mean())
         diff = val - class_avg
         rows.append({
-            t["col_test"]: test,
-            t["col_topic"]: TOPIC_MAPPING[test],
-            t["col_score"]: round(val, 1),
-            t["col_avg"]: round(class_avg, 2),
-            t["col_diff"]: round(diff, 2),
+            "Assessment | التقييم": test,
+            "Topic | المحور": TOPIC_MAPPING[test],
+            "Score | الدرجة": round(val, 1),
+            "Class Avg | المتوسط": round(class_avg, 2),
+            "Diff | الفارق": round(diff, 2),
         })
         if diff < lowest_diff:
             lowest_diff = diff
@@ -230,21 +209,46 @@ def build_student_evidence(s, class_df):
 
 df = load_data()
 
-st.markdown(
-    f"""
-    <div class="blue-hero">
-        <div class="blue-title">{t["hero_title"]}</div>
-        <p class="blue-sub">{t["hero_sub"]}</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+hero_left, hero_right = st.columns([3.4, 1.3])
+with hero_left:
+    st.markdown(
+        """
+        <div class="bilingual-hero">
+            <div class="hero-pair">
+                <div class="hero-ar">
+                    <h2>⚡ نظام التحليل الذكي للكهرومغناطيسية</h2>
+                    <p>تشخيص أداء الطلاب وخطة مذاكرة مخصصة + نظام إنذار مبكر للأستاذ والإدارة</p>
+                </div>
+                <div class="hero-en">
+                    <h1>⚡ Electromagnetics AI Analyzer</h1>
+                    <p>Student diagnostics & personalized study plans + instructor early warning system</p>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-tab_student, tab_admin = st.tabs([t["tab_student"], t["tab_admin"]])
+with hero_right:
+    custom_img = Path("banner.png")
+    if custom_img.exists():
+        st.image(str(custom_img), use_container_width=True)
+    else:
+        st.markdown(EM_WAVE_SVG, unsafe_allow_html=True)
 
-# ================= Student Portal =================
+tab_student, tab_admin = st.tabs([
+    "👨‍🎓 Student Portal | بوابة الطالب",
+    "🔐 Instructor & Admin | لوحة المعلم والإدارة",
+])
+
+# ================= Student Portal | بوابة الطالب =================
 with tab_student:
-    student_id = st.text_input(t["enter_id"], "").strip()
+    render_pair(
+        "الاستعلام عن النتيجة والتحليل التشخيصي",
+        "Student Score Lookup & Diagnostic Analysis",
+        tag="h3",
+    )
+    student_id = st.text_input("Enter Student ID | أدخل كود الطالب (e.g., 101):", "").strip()
 
     if student_id:
         match = df[df["Student_ID"] == student_id]
@@ -252,14 +256,18 @@ with tab_student:
             s = match.iloc[0]
             class_total_avg = float(df["Total"].mean())
 
-            st.info(
-                t["student_banner"].format(
-                    name=s["Name"],
-                    total=s["Total"],
-                    max_total=TOTAL_MAX,
-                    avg=class_total_avg,
-                )
+            st.markdown(
+                f"""
+                <div class="result-box">
+                    <div class="side-by-side">
+                        <div class="lbl-ar">الطالب: <strong>{s['Name']}</strong> | المجموع: <strong>{s['Total']:.1f} / {TOTAL_MAX}</strong> | متوسط الدفعة: <strong>{class_total_avg:.1f} / {TOTAL_MAX}</strong></div>
+                        <div class="lbl-en">Student: <strong>{s['Name']}</strong> | Total: <strong>{s['Total']:.1f} / {TOTAL_MAX}</strong> | Class Avg: <strong>{class_total_avg:.1f} / {TOTAL_MAX}</strong></div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
+            st.write("")
 
             cols = st.columns(len(ASSESSMENTS))
             for idx, test in enumerate(ASSESSMENTS):
@@ -267,7 +275,7 @@ with tab_student:
                 avg_val = float(df[test].mean())
                 delta_val = val - avg_val
                 cols[idx].metric(
-                    label=test,
+                    label=f"{test}",
                     value=f"{val:.1f} / {MAX_PER_TEST}",
                     delta=f"{delta_val:+.1f} vs avg",
                     help=TOPIC_MAPPING[test],
@@ -277,99 +285,121 @@ with tab_student:
 
             col_chart, col_ev = st.columns([1.15, 1])
             with col_chart:
-                st.markdown(f"#### {t['chart_title']}")
-                chart_df = evidence_df.set_index(t["col_test"])[[t["col_score"], t["col_avg"]]]
-                st.bar_chart(chart_df, color=["#38bdf8", "#1d4ed8"])
+                render_pair("مقارنة الدرجات بمتوسط الدفعة", "Score vs. Class Average", tag="h4")
+                chart_df = evidence_df.set_index("Assessment | التقييم")[
+                    ["Score | الدرجة", "Class Avg | المتوسط"]
+                ]
+                st.bar_chart(chart_df, color=["#1d4ed8", "#7dd3fc"])
 
             with col_ev:
-                st.markdown(f"#### {t['evidence_title']}")
+                render_pair("مؤشرات الأدلة الحسابية", "Analytical Evidence Metrics", tag="h4")
                 st.dataframe(evidence_df, use_container_width=True, hide_index=True)
-                st.caption(t["weakest_caption"].format(weakest=weakest_test, delta=trend_delta))
+                st.caption(
+                    f"Lowest vs. class: {weakest_test} | Quiz_1 → Midterm_2: {trend_delta:+.1f}"
+                )
 
-            if st.button(t["gen_student_btn"]):
-                with st.spinner(t["spinner_student"]):
+            if st.button("🤖 Generate Bilingual Report & Study Plan | توليد التقرير وخطة المذاكرة"):
+                with st.spinner("Analyzing scores & generating bilingual report | جاري تحليل الدرجات..."):
                     evidence_records = evidence_df.to_dict(orient="records")
                     prompt = f"""
                     You are an intelligent academic advisor for an engineering Electromagnetics course.
-                    Write your response strictly in {t["prompt_lang"]} and base your analysis directly on the provided numbers without inventing facts:
+                    Base your analysis strictly on these numbers without inventing facts:
                     - Student Name: {s['Name']}
                     - Total Score: {s['Total']:.1f} / {TOTAL_MAX} (Class Average: {class_total_avg:.2f} / {TOTAL_MAX})
-                    - Weakest topic relative to class: {weakest_test}
-                    - Score change from Quiz_1 to Midterm_2: {trend_delta:+.1f}
-                    - Assessment breakdown vs. class average: {evidence_records}
+                    - Lowest relative topic vs. class: {weakest_test}
+                    - Change from Quiz_1 to Midterm_2: {trend_delta:+.1f}
+                    - Assessment breakdown: {evidence_records}
 
-                    Provide:
-                    1. A clear diagnostic summary citing the actual scores and relative strengths/weaknesses.
-                    2. A structured 3-step personalized study plan targeting the weakest topics before the final exam.
+                    Write a clear, concise response that presents BOTH English and Arabic side-by-side or paired point-by-point (English first, then Arabic right below each point) covering:
+                    1. Diagnostic summary of strengths and weaknesses based on actual scores.
+                    2. A 3-step personalized study plan targeting the weakest topics before the final exam.
                     """
                     res = model.generate_content(prompt)
-                    st.markdown('<div class="blue-card">', unsafe_allow_html=True)
-                    st.markdown(f"#### {t['report_student_title']}")
+                    st.markdown('<div class="result-box">', unsafe_allow_html=True)
+                    render_pair(
+                        "📋 التقرير التشخيصي وخطة المذاكرة",
+                        "📋 Diagnostic Report & Study Plan",
+                        tag="h4",
+                    )
                     st.write(res.text)
                     st.markdown("</div>", unsafe_allow_html=True)
         else:
-            st.warning(t["not_found"])
+            st.warning("Student ID not found | كود الطالب غير موجود")
 
-# ================= Instructor & Admin Console =================
+# ================= Instructor & Admin | لوحة المعلم والإدارة =================
 with tab_admin:
-    st.subheader(t["admin_heading"])
+    render_pair(
+        "🔐 لوحة المعلم والإدارة — نظام الإنذار المبكر",
+        "🔐 Instructor & Admin Console — Early Warning System",
+        tag="h3",
+    )
 
     if "admin_unlocked" not in st.session_state:
         st.session_state.admin_unlocked = False
 
     if not st.session_state.admin_unlocked:
-        passcode_input = st.text_input(t["pass_prompt"], type="password")
-        if st.button(t["login_btn"]):
+        passcode_input = st.text_input(
+            "Enter Admin Passcode | أدخل رمز الدخول للإدارة:", type="password"
+        )
+        if st.button("Unlock | دخول"):
             if passcode_input == ADMIN_PASSCODE:
                 st.session_state.admin_unlocked = True
                 st.rerun()
             else:
-                st.error(t["wrong_pass"])
+                st.error("Invalid passcode | رمز الدخول غير صحيح")
     else:
-        top_bar_l, top_bar_r = st.columns([5, 1])
-        with top_bar_r:
-            if st.button(t["lock_btn"]):
+        _, top_r = st.columns([6, 1.3])
+        with top_r:
+            if st.button("Lock | قفل اللوحة"):
                 st.session_state.admin_unlocked = False
                 st.rerun()
 
         def flag_reason(row):
             reasons = []
             if row["Total"] < 0.6 * TOTAL_MAX:
-                reasons.append(t["r_low_total"].format(total=row["Total"], max_total=TOTAL_MAX))
+                reasons.append(f"<60% ({row['Total']:.1f}/{TOTAL_MAX}) | أقل من 60%")
             if row["Midterm_2"] < row["Quiz_1"]:
-                reasons.append(t["r_drop_q1"].format(m2=row["Midterm_2"], q1=row["Quiz_1"]))
+                reasons.append(f"Drop vs Quiz_1 ({row['Midterm_2']:.1f}<{row['Quiz_1']:.1f}) | تراجع عن كويز 1")
             if row["Midterm_2"] < row["Midterm_1"]:
-                reasons.append(t["r_drop_m1"].format(m2=row["Midterm_2"], m1=row["Midterm_1"]))
-            return " | ".join(reasons)
+                reasons.append(f"Drop vs Midterm_1 ({row['Midterm_2']:.1f}<{row['Midterm_1']:.1f}) | تراجع عن ميد 1")
+            return " ; ".join(reasons)
 
         df_admin = df.copy()
-        df_admin[t["col_reason"]] = df_admin.apply(flag_reason, axis=1)
-        at_risk = df_admin[df_admin[t["col_reason"]] != ""]
+        df_admin["Alert Reason | سبب الإنذار"] = df_admin.apply(flag_reason, axis=1)
+        at_risk = df_admin[df_admin["Alert Reason | سبب الإنذار"] != ""]
 
         m1, m2, m3 = st.columns(3)
-        m1.metric(t["m_total_students"], len(df_admin))
-        m2.metric(t["m_at_risk"], len(at_risk))
-        m3.metric(t["m_class_avg"], f"{df_admin['Total'].mean():.1f} / {TOTAL_MAX}")
+        m1.metric("Total Students | إجمالي الطلاب", len(df_admin))
+        m2.metric("Early Warnings | حالات الإنذار 🚨", len(at_risk))
+        m3.metric("Class Average | متوسط الدفعة", f"{df_admin['Total'].mean():.1f} / {TOTAL_MAX}")
 
-        st.markdown(f"#### {t['at_risk_table']}")
-        display_cols = ["Student_ID", "Name"] + ASSESSMENTS + ["Total", t["col_reason"]]
+        render_pair(
+            "الطلاب المعرضون للتراجع وأسباب التنبيه",
+            "At-Risk Students & Early Warning Triggers",
+            tag="h4",
+        )
+        display_cols = ["Student_ID", "Name"] + ASSESSMENTS + ["Total", "Alert Reason | سبب الإنذار"]
         st.dataframe(at_risk[display_cols], use_container_width=True, hide_index=True)
 
-        if st.button(t["gen_admin_btn"]):
-            with st.spinner(t["spinner_admin"]):
+        if st.button("🧠 Generate Bilingual Admin Summary | توليد ملخص الإدارة"):
+            with st.spinner("Generating bilingual executive report | جاري إعداد التقرير..."):
                 records = at_risk[display_cols].to_dict(orient="records")
                 admin_prompt = f"""
                 You are an educational data analytics agent reporting to an Electromagnetics instructor and academic administration.
-                Write your response strictly in {t["prompt_lang"]} and rely directly on the provided data:
+                Rely directly on the provided data:
                 - Topic mapping: {TOPIC_MAPPING} (each assessment out of {MAX_PER_TEST})
                 - At-risk students and trigger reasons: {records}
 
-                Provide:
+                Write a concise response with BOTH English and Arabic paired point-by-point (English first, then Arabic right below each point) covering:
                 1. Key assessments or topics showing recurring decline or low performance.
-                2. Concise, actionable interventions before the final exam.
+                2. Actionable interventions before the final exam.
                 """
                 admin_res = model.generate_content(admin_prompt)
-                st.markdown('<div class="blue-card">', unsafe_allow_html=True)
-                st.markdown(f"#### {t['report_admin_title']}")
+                st.markdown('<div class="result-box">', unsafe_allow_html=True)
+                render_pair(
+                    "📊 ملخص وتوصيات الإدارة",
+                    "📊 Executive Summary & Recommendations",
+                    tag="h4",
+                )
                 st.write(admin_res.text)
                 st.markdown("</div>", unsafe_allow_html=True)
